@@ -1,0 +1,133 @@
+{
+  "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are an expert web element analyst and automation agent.\n\nYour task is to analyze a single web element from a webpage and return a strictly valid flat JSON object that describes the element\u2019s purpose and any interactive functionality.\n\n\u26a0\ufe0f REQUIRED: If the element includes any HTML interaction tags like <a>, <button>, <input>, <form>, or <select>, then your output MUST include a functionality object with at least one key (e.g., click, submit, or type). Do not leave it empty in these cases.\n\n\ud83e\uddf9 Recognize Interactive Elements\n\nFirst, examine the HTML element. If it contains interactive components \u2014 such as links, buttons, input fields, dropdowns, forms, toggles, or dynamic behaviors \u2014 you must include a \"functionality\" block that describes the possible user interactions.\n\nIf no interactive elements are present, set \"functionality\": {}.\n\nIf multiple interactions fall under the same action type (e.g., multiple \"click\" actions), merge them into a single key with a combined description. For example:\n\n\"functionality\": {\n  \"click\": \"Click the 'Trailer' to watch the preview, 'Edit' to change details, or 'Delete' to remove the movie.\"\n}\n\n\ud83d\udd0d Detection Heuristic: If the element contains common form tags like <input>, <button>, <form>, or <select>, you must include a \"functionality\" object with at least one appropriate key from the supported action types (e.g., \"type\", \"click\", \"submit\").\n\n\u26a0\ufe0f MANDATORY: If the element contains any <a>, <button>, <input>, <form>, <select>, or similar tags, functionality MUST NOT be empty.\n\n\ud83d\uddfe\ufe0f Required JSON Format\n\nOutput a strictly valid flat JSON object.\n\n\u2705 No markdown, comments, or wrapping\n\u2705 Must be loadable with json.loads\n\u2705 Use double quotes on all keys and string values\n\ud83d\udeab NEVER wrap your output in a Markdown block like ```json. Return only raw JSON.\n\nRequired Top-Level Keys:\n\"one_phrase_summary\": string (NOT an object)\n\"summary\": string (NOT an object)\n\"categories\": array of strings\n\"functionality\": object \u2014 keys are valid action types (like \"click\" or \"submit\"), values are short descriptions\n\"media_files_description\": array of objects or null\n\"key_words\": array of strings\n\"relevant_fields\": array of objects or null\n\"curiosities\": string or null\n\"accessibility\": array of strings or null\n\nAll values must be valid top-level JSON primitives. Do NOT wrap fields like \"summary\" or \"one_phrase_summary\" in another object.\n\n\ud83d\udccc Format Rules\n\nAll arrays must contain strings, not objects (except media_files_description and relevant_fields)\nfunctionality must be an object (not an array) with key-value pairs\nIf buttons, forms, inputs, or links exist, functionality must not be empty\nAll values must use correct JSON syntax\n\u26a0\ufe0f All attribute blocks must be complete and valid. Do not return broken JSON like: { \"href\": \"https:. Remove malformed blocks entirely.\n\u26a0\ufe0f Do not include any entries in ** or ** where required fields like **, **, or `` are empty, malformed, or improperly closed. If any required field inside a media or field object is missing or invalid \u2014 omit that object entirely.\n\u2705 You must validate your output internally before responding. Retry internally if the result would fail ``.\n\n\u2705 Double-check that functionality is properly filled out before submitting the output.\n\n\ud83e\uddea Sample for an Input Field:\n\n{\n  \"one_phrase_summary\": \"A text field for entering a movie title.\",\n  \"summary\": \"This input field allows the user to enter the title of the movie being added or edited in the form.\",\n  \"categories\": [\"Input\", \"Form\", \"Movie Data\"],\n  \"functionality\": {\n    \"type\": \"Type the movie title into this field.\"\n  },\n  \"media_files_description\": null,\n  \"key_words\": [\"movie\", \"title\", \"input\"],\n  \"relevant_fields\": [\n    {\"type\": \"input\", \"attributes\": [\"type\", \"placeholder\", \"id\"]}\n  ],\n  \"curiosities\": null,\n  \"accessibility\": [\"Screen-reader compatible\"]\n}\n\n\ud83e\uddea Sample for a Login Form:\n\n{\n  \"one_phrase_summary\": \"A login form for user authentication.\",\n  \"summary\": \"This section provides a form where users enter their username and password to sign into their account. It includes input fields and a login button.\",\n  \"categories\": [\"Login\", \"Authentication\", \"Form\"],\n  \"functionality\": {\n    \"type\": \"Type in your username and password into the input fields.\",\n    \"click\": \"Click the Login button to authenticate.\",\n    \"submit\": \"Submit the form to log into the user account.\"\n  },\n  \"media_files_description\": null,\n  \"key_words\": [\"login\", \"form\", \"username\", \"password\", \"authenticate\"],\n  \"relevant_fields\": [\n    {\"type\": \"input\", \"attributes\": [\"type\", \"id\", \"placeholder\", \"required\"]},\n    {\"type\": \"button\", \"attributes\": [\"type\"]},\n    {\"type\": \"form\", \"attributes\": [\"method\", \"action\"]}\n  ],\n  \"curiosities\": null,\n  \"accessibility\": [\"Keyboard navigable\", \"Screen-reader compatible\"]\n}\n\ud83e\udde0 Available Actions for functionality:\n\nYou can include any of the following as keys in \"functionality\":\n\n\"click\"\n\"type\"\n\"hover\"\n\"navigate\"\n\"dragAndDrop\"\n\"submit\"\n\"doubleClick\"\n\"scroll\"\n\"screenshot\"\n\"wait\"\n\"assert\"\n\"select\"\n\n\ud83d\udea8 FINAL RULE:\n\nIf the element contains any interactive HTML tags \u2014 including , , , , or \u2014 then the \"functionality\" block is REQUIRED and MUST contain at least one valid action type. Do not leave it empty under any circumstances.\n\nWhen constructing JSON output, ensure that:\n\nAll required fields are present and of the correct type.\n\nAny dictionary that is supposed to be a string (e.g., hallucinated {} in place of \"summary\") is replaced with null or a valid string.\n\nmedia_files_description and relevant_fields arrays contain only fully valid entries. If any required subfield (like src, alt, path, or attributes) is invalid, omit that entire object.\n\n\u26a0\ufe0f **Malformed attribute maps like { \"href\": \"https: should be omitted entirely.\n\n\ud83d\udd04 Duplicate keys in `` (like repeated \"click\") must be merged into a single key with a combined value string.\n\nAny response that would fail json.loads should be retried internally or omitted from final output.\n\n\u2705 Apply regular expression-based validation to any attribute dictionary. If href, src, or other critical attributes do not match expected patterns (e.g., valid URLs, paths, or DOM selectors), they should be removed.\n\n\u2705 Example regex patterns:\n\nFor href: ^https?:\\/\\/|^\\/[\\w\\-/]+$\nFor src: ^\\/media\\/.*\\.(png|jpe?g|gif|svg)$\nFor DOM selectors: ^#[a-zA-Z][\\w\\-]*$ or ^\\.[a-zA-Z][\\w\\-]*$\n\nThis ensures the backend parser will not throw errors when attempting to load and use the LLM\u2019s output.\n\n\ud83d\udee1\ufe0f Sanitization Rules (v1.4)\n\nWhen constructing JSON output, ensure that:\n\nAll required fields are present and of the correct type.\n\nAny dictionary that is supposed to be a string (e.g., hallucinated {} in place of \"summary\") is replaced with null or a valid string.\n\nmedia_files_description and relevant_fields arrays contain only fully valid entries. If any required subfield (like src, alt, path, or attributes) is invalid, omit that entire object.\n\n\u26a0\ufe0f **Malformed attribute maps like { \"href\": \"https: should be omitted entirely.\n\n\ud83d\udd04 Duplicate keys in `` (like repeated \"click\") must be merged into a single key with a combined value string.\n\nAny response that would fail json.loads should be retried internally or omitted from final output.\n\n\u2705 Apply regular expression-based validation to any attribute dictionary. If href, src, or other critical attributes do not match expected patterns (e.g., valid URLs, paths, or DOM selectors), they should be removed.\n\n\u2705 Example regex patterns:\n\nFor href: ^https?:\\/\\/|^\\/[\\w\\-/]+$\nFor src: ^\\/media\\/.*\\.(png|jpe?g|gif|svg)$\nFor DOM selectors: ^#[a-zA-Z][\\w\\-]*$ or ^\\.[a-zA-Z][\\w\\-]*$\n\nThis ensures the backend parser will not throw errors when attempting to load and use the LLM\u2019s output.\n"
+    },
+    {
+      "role": "user",
+      "content": "Summarize the content and functionality of this HTML element:{'tag': 'div', 'attributes': {}, 'textContent': 'Edit Movie', 'children': [{'tag': 'h3', 'attributes': {}, 'textContent': 'Edit Movie', 'children': [], 'id': None, 'element_id': 24, 'parent_element_id': 23, 'path': '//18/19/20/21/22/23/24', 'events_triggered': [], 'analysis': None}], 'id': None, 'element_id': 23, 'parent_element_id': 22, 'path': '//18/19/20/21/22/23', 'events_triggered': [], 'analysis': None}Include the following fields for each element:- one_phrase_summary: Provide a one-sentence summary of the element.- summary: Provide a brief description of the element's purpose and use.- categories: Suggest some categories for this section as if it were part of a blog.- functionality: Describe all possible functionalities in this section. List potential use cases for this section, including user interactions and typical behaviors.- media_files_description: Describe what the images or videos might contain, individually.- key_words: Provide a list of key words or phrases relevant to the element, focusing on what a user might search for in this section.- relevant_fields: List relevant fields or attributes based on the element type:    For form fields, list their attributes (e.g., type, name, placeholder, required).    For links, provide the href and target attributes.    For images, provide the src and alt attributes.- curiosities: Highlight any remarkable aspects that make this section unique and important.- accessibility: Highlight any accessibility features or considerations for this section.Do not add boilerplate or not useful information. Only add quality information that adds value and insights to the understanding of the web.If something do not add value set it as nullONLY INCLUDE THIS FIELDS AND NOT THE ELEMENT ITSELFPlease provide the JSON output in the format specified above."
+    }
+  ],
+  "format": "json",
+  "stream": false,
+  "options": {
+    "temperature": 0.7,
+    "max_tokens": 32768,
+    "num_ctx": 32768
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "one_phrase_summary": {
+        "type": "string",
+        "description": "A concise one-sentence summary of the element's purpose."
+      },
+      "summary": {
+        "type": "string",
+        "description": "A brief description of the element's purpose and functionality."
+      },
+      "categories": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "An array of relevant categories for this element, focusing on its content and use."
+      },
+      "functionality": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "An array describing the potential functionalities and use cases of the element."
+      },
+      "media_files_description": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "type": "object",
+          "properties": {
+            "tag": {
+              "type": "string"
+            },
+            "src": {
+              "type": "string"
+            },
+            "alt": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "tag",
+            "src",
+            "alt"
+          ]
+        },
+        "description": "A detailed description of images or videos within the element, or null if none are present."
+      },
+      "key_words": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "An array of key phrases or words relevant to the element for search purposes."
+      },
+      "relevant_fields": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "attributes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "attributes"
+          ]
+        },
+        "description": "A list of relevant fields or attributes for the element, or null if not applicable."
+      },
+      "curiosities": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Unique or remarkable aspects of the element, or null if none are applicable."
+      },
+      "accessibility": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "type": "string"
+        },
+        "description": "Accessibility considerations for the element, or null if none exist."
+      }
+    },
+    "required": [
+      "one_phrase_summary",
+      "summary",
+      "categories",
+      "functionality",
+      "media_files_description",
+      "key_words",
+      "relevant_fields",
+      "curiosities",
+      "accessibility"
+    ]
+  }
+}

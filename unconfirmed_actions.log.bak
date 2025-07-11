@@ -1,0 +1,51 @@
+⚠️  [UNCONFIRMED ACTION] Task c2120e9c-2676-48f3-b202-e925f3c03f72 #5 → type='AssertAction' text_to_assert='Action Movies' selector={'type': 'attributeValueSelector', 'value': 'h2'}
+⚠️  [UNCONFIRMED ACTION] Task c2120e9c-2676-48f3-b202-e925f3c03f72 #12 → type='AssertAction' text_to_assert='Sci-Fi Movies' selector={'type': 'attributeValueSelector', 'value': 'h2'}
+⚠️  [UNCONFIRMED ACTION] Task c2120e9c-2676-48f3-b202-e925f3c03f72 #19 → type='AssertAction' text_to_assert='Comedy Movies' selector={'type': 'attributeValueSelector', 'value': 'h2'}
+⚠️  [UNCONFIRMED ACTION] Task 3f4b87ea-ac0c-4e3f-917d-b8585c0a6017 #12 → type='AssertAction' text_to_assert='The Shawshank Redemption' selector={'type': 'attributeValueSelector', 'value': '.movie-item'} assert='containsText'
+⚠️  [UNCONFIRMED ACTION] Task dbc6bda6-0011-4214-bf10-82b135e9053f #5 → type='AssertAction' text_to_assert='\\d+' selector={'type': 'attributeValueSelector', 'value': '#action-genre-count'}
+⚠️  [UNCONFIRMED ACTION] Task dbc6bda6-0011-4214-bf10-82b135e9053f #8 → type='AssertAction' text_to_assert='\\d+' selector={'type': 'attributeValueSelector', 'value': '#comedy-genre-count'}
+⚠️  [UNCONFIRMED ACTION] Task dbc6bda6-0011-4214-bf10-82b135e9053f #11 → type='AssertAction' text_to_assert='All Movies' selector={'type': 'attributeValueSelector', 'value': 'h1'}
+⚠️  [UNCONFIRMED ACTION] Task 8cf5e560-842e-4fc2-be85-ef1da1b72e06 #14 → type='AssertAction' text_to_assert='Movie added successfully.' selector={'type': 'attributeValueSelector', 'value': 'div.success-message'}
+⚠️  [UNCONFIRMED ACTION] Task 57dc0e48-37bb-422f-aa95-e1e6a07adccb #4 → type='AssertAction' text_to_assert='Action Movies' selector={'type': 'attributeValueSelector', 'value': 'h2'}
+⚠️  [UNCONFIRMED ACTION] Task 57dc0e48-37bb-422f-aa95-e1e6a07adccb #7 → type='AssertAction' text_to_assert='Action Movies' selector={'type': 'attributeValueSelector', 'value': 'h1'}
+⚠️  [UNCONFIRMED ACTION] Task 57dc0e48-37bb-422f-aa95-e1e6a07adccb #16 → type='AssertAction' text_to_assert='New Action Movie' selector={'type': 'attributeValueSelector', 'value': 'div#movie-list'}
+⚠️  [UNCONFIRMED ACTION] Task f5429e15-fd37-4b2f-99cb-3188834d47d5 #12 → type='AssertAction' text_to_assert='Action Movies' selector={'type': 'attributeValueSelector', 'value': 'h1'}
+⚠️  [UNCONFIRMED ACTION] Task f5429e15-fd37-4b2f-99cb-3188834d47d5 #15 → type='UndefinedAction' selector={'type': 'attributeValueSelector', 'value': 'div'} text='This content is undefined'
+⚠️  [UNCONFIRMED ACTION] Task f5429e15-fd37-4b2f-99cb-3188834d47d5 #16 → type='SendKeysIWAAction' keys='Automation text' selector={'type': 'attributeValueSelector', 'value': "input[type='text']"} text='Automation text'
+⚠️  [UNCONFIRMED ACTION] Task f5429e15-fd37-4b2f-99cb-3188834d47d5 #18 → type='SelectDropDownOptionAction' selector=Selector(type=<SelectorType.ATTRIBUTE_VALUE_SELECTOR: 'attributeValueSelector'>, attribute=None, value='select', case_sensitive=False) text='Option 0' timeout_ms=1000 optionText='Option 2'
+⚠️  [UNCONFIRMED ACTION] Task d78a1533-fc98-46fd-bb87-283e00b5fcd3 #17 → type='AssertAction' text_to_assert='Drama' selector={'type': 'attributeValueSelector', 'value': '.movie-card'}
+⚠️  [UNCONFIRMED ACTION] Task b99e3116-629a-428e-bfbe-034966041b93 #5 → type='AssertAction' text_to_assert='Genres' selector={'type': 'attributeValueSelector', 'value': 'h1.page-title'}
+⚠️  [UNCONFIRMED ACTION] Task b99e3116-629a-428e-bfbe-034966041b93 #12 → type='AssertAction' text_to_assert='Action Movies' selector={'type': 'attributeValueSelector', 'value': 'h1.page-title'}
+⚠️  [UNCONFIRMED ACTION] Task b99e3116-629a-428e-bfbe-034966041b93 #17 → type='AssertAction' text_to_assert='Add Movie' selector={'type': 'attributeValueSelector', 'value': 'h1.page-title'}
+⚠️  [UNCONFIRMED ACTION] Task b99e3116-629a-428e-bfbe-034966041b93 #23 → type='AssertAction' text_to_assert='Movie added successfully' selector={'type': 'attributeValueSelector', 'value': 'div#movie-added-success'}
+⚠️  [UNCONFIRMED ACTION] Task b99e3116-629a-428e-bfbe-034966041b93 #28 → type='AssertAction' text_to_assert='About' selector={'type': 'attributeValueSelector', 'value': 'h1.page-title'}
+⚠️  [UNCONFIRMED ACTION] Task 0578365e-d985-45e9-a2cf-aeffc4e6ac34 #22 → type='AssertAction' text_to_assert='Message sent successfully.' selector={'type': 'attributeValueSelector', 'value': '#success-message'}
+⚠️  [UNCONFIRMED ACTION] Task 0578365e-d985-45e9-a2cf-aeffc4e6ac34 #24 → type='AssertAction' text_to_assert='© 2023 Movie Management System. All rights reserved.' selector={'type': 'attributeValueSelector', 'value': '#copyright-notice'}
+⚠️  [UNCONFIRMED ACTION] Task 235f58cc-aeb2-47af-979b-6a19e2056690 #18 → type='AssertAction' text_to_assert='Test Movie' selector={'type': 'attributeValueSelector', 'value': '#movie-list'}
+⚠️  [UNCONFIRMED ACTION] Task 6cdfffc8-3645-4667-8b11-46229dc75ea3 #20 → type='AssertAction' text_to_assert='Test Movie' selector={'type': 'attributeValueSelector', 'value': '.movie-item'}
+⚠️  [UNCONFIRMED ACTION] Task 1c92ebd6-6697-4399-9fbf-0639b803afbe #14 → type='AssertAction' text_to_assert='The Matrix' selector={'type': 'attributeValueSelector', 'value': 'h1'}
+⚠️  [UNCONFIRMED ACTION] Task 1c92ebd6-6697-4399-9fbf-0639b803afbe #22 → type='AssertAction' text_to_assert='The Matrix Reloaded' selector={'type': 'attributeValueSelector', 'value': 'h1'}
+⚠️  [UNCONFIRMED ACTION] Task e81a1625-b68e-4cce-81d7-26e7964fb2c4 #11 → type='AssertAction' text_to_assert='Test Movie' selector={'type': 'attributeValueSelector', 'value': '#movie-list'}
+⚠️  [UNCONFIRMED ACTION] Task 47f4e4ba-e6a4-4991-95cc-51e1373a3d41 #16 → type='AssertAction' text_to_assert='Inception' selector={'type': 'attributeValueSelector', 'value': '#movie-list'}
+⚠️  [UNCONFIRMED ACTION] Task 4409d78f-b3d9-46d0-b4f0-2a8947c8b9cf #8 → type='AssertAction' text_to_assert='The Shawshank Redemption' selector={'type': 'attributeValueSelector', 'value': '.movie-title'}
+⚠️  [UNCONFIRMED ACTION] Task 4409d78f-b3d9-46d0-b4f0-2a8947c8b9cf #9 → type='AssertAction' text_to_assert='9.3' selector={'type': 'attributeValueSelector', 'value': '.movie-rating'}
+⚠️  [UNCONFIRMED ACTION] Task 4409d78f-b3d9-46d0-b4f0-2a8947c8b9cf #28 → type='AssertAction' text_to_assert='New Movie Title' selector={'type': 'attributeValueSelector', 'value': '.movie-title'}
+⚠️  [UNCONFIRMED ACTION] Task 4409d78f-b3d9-46d0-b4f0-2a8947c8b9cf #29 → type='AssertAction' text_to_assert='2023' selector={'type': 'attributeValueSelector', 'value': '.movie-year'}
+⚠️  [UNCONFIRMED ACTION] Task 4409d78f-b3d9-46d0-b4f0-2a8947c8b9cf #30 → type='AssertAction' text_to_assert='Action' selector={'type': 'attributeValueSelector', 'value': '.movie-genre'}
+⚠️  [UNCONFIRMED ACTION] Task 4409d78f-b3d9-46d0-b4f0-2a8947c8b9cf #31 → type='AssertAction' text_to_assert='New Director' selector={'type': 'attributeValueSelector', 'value': '.movie-director'}
+⚠️  [UNCONFIRMED ACTION] Task 4409d78f-b3d9-46d0-b4f0-2a8947c8b9cf #32 → type='AssertAction' text_to_assert='New movie plot summary' selector={'type': 'attributeValueSelector', 'value': '.movie-plot'}
+⚠️  [UNCONFIRMED ACTION] Task 2209dfea-db5c-47e0-80cc-6001a346405a #19 → type='AssertAction' text_to_assert='New Movie Title' selector={'type': 'attributeValueSelector', 'value': '#movie-title'}
+⚠️  [UNCONFIRMED ACTION] Task e8a9de43-cc78-4b9c-9086-adc41b4e0e05 #16 → type='AssertAction' text_to_assert='Test Movie' selector={'type': 'attributeValueSelector', 'value': '#movie-title-test-movie'}
+⚠️  [UNCONFIRMED ACTION] Task e8a9de43-cc78-4b9c-9086-adc41b4e0e05 #17 → type='AssertAction' text_to_assert='2023' selector={'type': 'attributeValueSelector', 'value': '#movie-year-test-movie'}
+⚠️  [UNCONFIRMED ACTION] Task 62408f0c-e2ea-40f1-a753-04213501882d #19 → type='AssertAction' text_to_assert='Test Movie' selector={'type': 'attributeValueSelector', 'value': 'h1'}
+⚠️  [UNCONFIRMED ACTION] Task 2d64e42a-90d3-4306-a426-15c038a5964d #8 → type='AssertAction' text_to_assert='The Matrix' selector={'type': 'attributeValueSelector', 'value': '.movie-title'} condition='textContains'
+⚠️  [UNCONFIRMED ACTION] Task 2b0bf09b-9fb3-4acc-a9c1-546ea4039416 #16 → type='AssertAction' text_to_assert='Test Movie' selector={'type': 'attributeValueSelector', 'value': '#movie-title'}
+⚠️  [UNCONFIRMED ACTION] Task 2b0bf09b-9fb3-4acc-a9c1-546ea4039416 #17 → type='AssertAction' text_to_assert='This is a test movie synopsis.' selector={'type': 'attributeValueSelector', 'value': '#movie-synopsis'}
+⚠️  [UNCONFIRMED ACTION] Task 2b0bf09b-9fb3-4acc-a9c1-546ea4039416 #18 → type='AssertAction' text_to_assert='2023' selector={'type': 'attributeValueSelector', 'value': '#movie-release-year'}
+⚠️  [UNCONFIRMED ACTION] Task 2b0bf09b-9fb3-4acc-a9c1-546ea4039416 #19 → type='AssertAction' text_to_assert='120' selector={'type': 'attributeValueSelector', 'value': '#movie-duration'}
+⚠️  [UNCONFIRMED ACTION] Task 2b0bf09b-9fb3-4acc-a9c1-546ea4039416 #20 → type='AssertAction' text_to_assert='Test Director' selector={'type': 'attributeValueSelector', 'value': '#movie-director'}
+⚠️  [UNCONFIRMED ACTION] Task 2b0bf09b-9fb3-4acc-a9c1-546ea4039416 #21 → type='AssertAction' text_to_assert='Test Actor 1, Test Actor 2' selector={'type': 'attributeValueSelector', 'value': '#movie-cast'}
+⚠️  [UNCONFIRMED ACTION] Task 2b0bf09b-9fb3-4acc-a9c1-546ea4039416 #22 → type='AssertAction' text_to_assert='https://example.com/test-trailer' selector={'type': 'attributeValueSelector', 'value': '#movie-trailer-url'}
+⚠️  [UNCONFIRMED ACTION] Task 2b0bf09b-9fb3-4acc-a9c1-546ea4039416 #23 → type='AssertAction' text_to_assert='8.5' selector={'type': 'attributeValueSelector', 'value': '#movie-rating'}
+⚠️  [UNCONFIRMED ACTION] Task 2b0bf09b-9fb3-4acc-a9c1-546ea4039416 #24 → type='AssertAction' text_to_assert='Action, Adventure' selector={'type': 'attributeValueSelector', 'value': '#movie-genres'}
+⚠️  [UNCONFIRMED ACTION] Task 8d360e32-b954-4132-bd08-ccb95f483a24 #15 → type='AssertAction' text_to_assert='Inception' selector={'type': 'attributeValueSelector', 'value': '#movie-title'}
