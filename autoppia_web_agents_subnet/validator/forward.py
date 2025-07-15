@@ -1,7 +1,16 @@
 import copy
 import time
 import asyncio
+<<<<<<< HEAD
 import bittensor as bt
+=======
+import os
+import json
+import itertools
+from filelock import FileLock
+import bittensor as bt
+import random
+>>>>>>> upstream/main
 from typing import List, Set, Dict, Any, Tuple
 from autoppia_iwa.src.data_generation.domain.classes import (
     Task,
@@ -12,7 +21,15 @@ from autoppia_iwa.src.data_generation.application.tasks_generation_pipeline impo
     TaskGenerationPipeline,
 )
 from autoppia_iwa.src.web_agents.classes import TaskSolution
+<<<<<<< HEAD
 from autoppia_web_agents_subnet.protocol import TaskFeedbackSynapse, TaskSynapse
+=======
+from autoppia_web_agents_subnet.protocol import (
+    TaskFeedbackSynapse,
+    TaskSynapse,
+    SetOperatorEndpointSynapse,
+)
+>>>>>>> upstream/main
 from autoppia_web_agents_subnet.utils.logging import ColoredLogger
 from autoppia_web_agents_subnet import __version__
 from autoppia_web_agents_subnet.validator.config import (
@@ -23,16 +40,28 @@ from autoppia_web_agents_subnet.validator.config import (
     EFFICIENCY_WEIGHT,
     MIN_SCORE_FOR_CORRECT_FORMAT,
     MIN_RESPONSE_REWARD,
+<<<<<<< HEAD
     PROMPTS_PER_ITERATION,
+=======
+    PROMPTS_PER_USECASE,
+>>>>>>> upstream/main
     MAX_ACTIONS_LENGTH,
     TIMEOUT,
     CHECK_VERSION_PROBABILITY,
     FEEDBACK_TIMEOUT,
     CHECK_VERSION_SYNAPSE,
+<<<<<<< HEAD
     NUMBER_OF_PROMPTS_PER_FORWARD
 )
 from autoppia_web_agents_subnet.validator.utils import (
     retrieve_random_demo_web_project,
+=======
+    NUMBER_OF_PROMPTS_PER_FORWARD,
+    SET_OPERATOR_ENDPOINT_FORWARDS_INTERVAL,
+)
+from autoppia_iwa.src.demo_webs.config import demo_web_projects
+from autoppia_web_agents_subnet.validator.utils import (
+>>>>>>> upstream/main
     init_validator_performance_stats,
     update_validator_performance_stats,
     print_validator_performance_stats,
@@ -43,12 +72,28 @@ from autoppia_web_agents_subnet.utils.uids import get_random_uids
 from autoppia_web_agents_subnet.validator.version import (
     check_miner_not_responding_to_invalid_version,
 )
+<<<<<<< HEAD
 
 
 async def generate_tasks_for_web_project(
     demo_web_project: WebProject,
     total_prompts: int,
     prompts_per_use_case: int
+=======
+from autoppia_web_agents_subnet.validator.leaderboard import (
+    LeaderboardTaskRecord,
+    print_leaderboard_table,
+    send_many_tasks_to_leaderboard_async,
+)
+from autoppia_web_agents_subnet.validator.stats_persistence import (
+    update_coldkey_stats_json,
+    print_coldkey_resume,
+)
+
+
+async def generate_tasks_for_web_project(
+    demo_web_project: WebProject, num_use_cases: int, prompts_per_use_case: int
+>>>>>>> upstream/main
 ) -> List[Task]:
     """
     Creates up to `total_prompts` tasks for the specified web project using the TaskGenerationPipeline.
@@ -60,15 +105,22 @@ async def generate_tasks_for_web_project(
     """
 
     config = TaskGenerationConfig(
+<<<<<<< HEAD
         web_project=demo_web_project,
         save_domain_analysis_in_db=True,
         save_task_in_db=False,
         prompts_per_use_case=prompts_per_use_case,
+=======
+        # save_task_in_db=False,
+        prompts_per_use_case=prompts_per_use_case,
+        num_use_cases=num_use_cases,
+>>>>>>> upstream/main
     )
     pipeline = TaskGenerationPipeline(config=config, web_project=demo_web_project)
 
     start_time = time.time()
 
+<<<<<<< HEAD
     all_generated_tasks = []
 
     # Keep calling pipeline.generate() until we have at least total_prompts tasks
@@ -86,14 +138,27 @@ async def generate_tasks_for_web_project(
 
     ColoredLogger.info(
         f"Generated {len(tasks_to_return)} tasks in {time.time() - start_time:.2f}s",
+=======
+    all_generated_tasks = await pipeline.generate()
+
+    ColoredLogger.info(
+        f"Generated {len(all_generated_tasks)} tasks for project {demo_web_project.name} in {time.time() - start_time:.2f}s",
+>>>>>>> upstream/main
         ColoredLogger.YELLOW,
     )
 
     # Log the prompts for debugging/inspection
+<<<<<<< HEAD
     for task in tasks_to_return:
         bt.logging.info(f"Task prompt: {task.prompt}")
 
     return tasks_to_return
+=======
+    for task in all_generated_tasks:
+        bt.logging.info(f"Task prompt: {task.prompt}")
+
+    return all_generated_tasks
+>>>>>>> upstream/main
 
 
 def get_task_solution_from_synapse(
@@ -144,6 +209,7 @@ def collect_task_solutions(
 
         execution_times.append(process_time)
 
+<<<<<<< HEAD
     miners_uids_copy = miner_uids[:]
     process_times_copy = execution_times[:]
 
@@ -158,6 +224,22 @@ def collect_task_solutions(
     # Print each miner UID with its corresponding sorted processing time
     for miner_uid, proc_time in sorted_pairs:
         bt.logging.info(f"Miner {miner_uid} took {proc_time:.2f}s")
+=======
+    # miners_uids_copy = miner_uids[:]
+    # process_times_copy = execution_times[:]
+
+    # Zip and sort by processing times (ascending)
+    # sorted_pairs = sorted(zip(miners_uids_copy, process_times_copy), key=lambda x: x[1])
+
+    # ColoredLogger.info(
+    #     "Showing miner request times: ",
+    #     ColoredLogger.YELLOW,
+    # )
+
+    # Print each miner UID with its corresponding sorted processing time
+    # for miner_uid, proc_time in sorted_pairs:
+    #     bt.logging.info(f"Miner {miner_uid} took {proc_time:.2f}s")
+>>>>>>> upstream/main
 
     return task_solutions, execution_times
 
@@ -238,10 +320,17 @@ async def send_feedback_synapse_to_miners(
 
     feedback_tasks = []
     for axon, feedback_synapse in zip(miner_axons, feedback_list):
+<<<<<<< HEAD
         ColoredLogger.info(
             f"Sending TaskFeedbackSynapse to miners in parallel --> {feedback_synapse}",
             ColoredLogger.BLUE,
         )
+=======
+        # ColoredLogger.info(
+        #     f"Sending TaskFeedbackSynapse to miners in parallel --> {feedback_synapse}",
+        #     ColoredLogger.BLUE,
+        # )
+>>>>>>> upstream/main
         feedback_tasks.append(
             asyncio.create_task(
                 validator.dendrite(
@@ -255,7 +344,14 @@ async def send_feedback_synapse_to_miners(
 
     # Wait for all feedback requests to complete
     results = await asyncio.gather(*feedback_tasks)
+<<<<<<< HEAD
     bt.logging.info("Feedback responses received from miners")
+=======
+    ColoredLogger.info(
+        f"Feedback responses received from miners",
+        ColoredLogger.BLUE,
+    )
+>>>>>>> upstream/main
     return results
 
 
@@ -296,7 +392,11 @@ async def handle_feedback_and_validator_stats(
         test_results_matrices=test_results_matrices,
         evaluation_results=evaluation_results,
         rewards=rewards,
+<<<<<<< HEAD
         execution_times=execution_times
+=======
+        execution_times=execution_times,
+>>>>>>> upstream/main
     )
 
     # Return a dictionary for usage by the parent flow
@@ -330,15 +430,25 @@ async def process_tasks(
 
     for index, task in enumerate(tasks_generated):
         task_start_time = time.time()
+<<<<<<< HEAD
         bt.logging.debug(
             f"Task #{index} (URL: {task.url}, ID: {task.id}): {task.prompt}"
         )
         bt.logging.debug(f"Task tests: {task.tests}")
+=======
+        ColoredLogger.info(
+            f"Task #{index} (URL: {task.url}, ID: {task.id}): {task.prompt}. TESTS: {task.tests}",
+            ColoredLogger.CYAN,
+        )
+>>>>>>> upstream/main
 
         # 1) Choose a random subset of miners.In this case the whole subnet.
         miner_uids = get_random_uids(validator, k=SAMPLE_SIZE)
 
+<<<<<<< HEAD
         bt.logging.info(f"Miner UIDs chosen: {miner_uids}")
+=======
+>>>>>>> upstream/main
         miner_axons = [validator.metagraph.axons[uid] for uid in miner_uids]
 
         # 2) Build the normal synapse structure (correct version is set during sending)
@@ -393,14 +503,24 @@ async def process_tasks(
                 min_correct_format_score=MIN_SCORE_FOR_CORRECT_FORMAT,
                 min_response_reward=MIN_RESPONSE_REWARD,
                 invalid_version_responders=invalid_version_responders,
+<<<<<<< HEAD
                 efficiency_weight=EFFICIENCY_WEIGHT
+=======
+                efficiency_weight=EFFICIENCY_WEIGHT,
+>>>>>>> upstream/main
             )
         )
 
         end_eval = time.time()
         bt.logging.info(f"Miners final rewards: {rewards}")
         bt.logging.info(f"Rewards computed in {end_eval - start_eval:.2f}s.")
+<<<<<<< HEAD
 
+=======
+        # 🔍 Logs para inspeccionar todos los datos
+
+        bt.logging.info(f"Rewards computed in {end_eval - start_eval:.2f}s.")
+>>>>>>> upstream/main
         # Update Validator Scores
         validator.update_scores(rewards, miner_uids)
 
@@ -416,8 +536,21 @@ async def process_tasks(
             test_results_matrices=test_results_matrices,
             evaluation_results=evaluation_results,
         )
+<<<<<<< HEAD
 
         # 9) Aggregate the returned stats
+=======
+        _schedule_leaderboard_logging(
+            validator,
+            miner_uids,
+            execution_times,
+            task,
+            evaluation_results,
+            task_solutions,
+        )
+
+        # TODO : I cannot visualize this stats
+>>>>>>> upstream/main
         num_no_response += feedback_data["num_no_response"]
         num_success += feedback_data["num_success"]
         num_wrong += feedback_data["num_wrong"]
@@ -459,6 +592,7 @@ async def process_tasks(
     )
 
 
+<<<<<<< HEAD
 async def forward(self) -> None:
     """
     Main entry point that runs each forward cycle:
@@ -519,3 +653,290 @@ async def forward(self) -> None:
 
     except Exception as e:
         bt.logging.error(f"Error in validation forward: {e}")
+=======
+def _schedule_leaderboard_logging(
+    validator,
+    miner_uids: List[int],
+    execution_times: List[float],
+    task_obj: Task,
+    evaluation_results: List[dict],
+    task_solutions: List[TaskSolution],
+    timeout: int = 300,
+) -> None:
+    """
+    Build LeaderboardTaskRecord objects and send them in the background.
+    All Pydantic actions are converted to plain dicts so they are JSON-serialisable.
+    """
+    try:
+        miner_hotkeys = [validator.metagraph.hotkeys[uid] for uid in miner_uids]
+        miner_coldkeys = [validator.metagraph.coldkeys[uid] for uid in miner_uids]
+
+        records: list[LeaderboardTaskRecord] = []
+        for i, miner_uid in enumerate(miner_uids):
+            # --- Convert actions ---
+            actions_serialised = [
+                action.model_dump() for action in task_solutions[i].actions
+            ]
+
+            records.append(
+                LeaderboardTaskRecord(
+                    validator_uid=int(validator.uid),
+                    miner_uid=int(miner_uid),
+                    miner_hotkey=miner_hotkeys[i],
+                    miner_coldkey=miner_coldkeys[i],
+                    task_id=str(task_obj.id),
+                    task_prompt=task_obj.prompt,
+                    website=task_obj.url,
+                    web_project=task_obj.web_project_id,
+                    use_case=task_obj.use_case.name,
+                    actions=actions_serialised,
+                    success=evaluation_results[i]["final_score"] >= 1.0,
+                    score=float(evaluation_results[i]["final_score"]),
+                    duration=float(execution_times[i]),
+                )
+            )
+
+        # Fire-and-forget send
+        coro = send_many_tasks_to_leaderboard_async(records, timeout=timeout)
+        print_leaderboard_table(records, task_obj.prompt, task_obj.web_project_id)
+        update_coldkey_stats_json(records)
+        print_coldkey_resume()
+
+        task = asyncio.create_task(coro)
+        task.add_done_callback(
+            lambda fut: (
+                ColoredLogger.info(
+                    "Leaderboard logs saved successfully.", ColoredLogger.GREEN
+                )
+                if not fut.exception()
+                else ColoredLogger.info(
+                    f"Error sending leaderboard logs: {fut.exception()}",
+                    ColoredLogger.RED,
+                )
+            )
+        )
+        ColoredLogger.info(
+            f"Dispatched {len(records)} leaderboard records in background.",
+            ColoredLogger.GREEN,
+        )
+
+    except Exception as e:
+        bt.logging.error(f"Failed scheduling leaderboard send: {e}")
+
+
+async def broadcast_and_save_operator_endpoints(validator) -> None:
+    """
+    Constructs and sends a SetOperatorEndpointSynapse to each selected miner,
+    gathers their responses, and saves them to operator_endpoints.json at your project root.
+    """
+    # 1. Create the synapse you want to broadcast
+    from autoppia_web_agents_subnet import __version__
+    from autoppia_web_agents_subnet.protocol import SetOperatorEndpointSynapse
+
+    operator_synapse = SetOperatorEndpointSynapse(
+        version=__version__, endpoint="https://your-validator-endpoint.com"
+    )
+
+    bt.logging.info("Broadcasting SetOperatorEndpointSynapse...")
+
+    # 2. You decide how to pick which miners to broadcast to.
+    miner_uids = get_random_uids(validator, k=SAMPLE_SIZE)
+    miner_axons = [validator.metagraph.axons[uid] for uid in miner_uids]
+
+    # 3. Actually send the synapse to those miners (async).
+    responses: list[SetOperatorEndpointSynapse] = await dendrite_with_retries(
+        dendrite=validator.dendrite,
+        axons=miner_axons,
+        synapse=operator_synapse,
+        deserialize=True,
+        timeout=10,
+        retries=1,
+    )
+
+    bt.logging.info(f"Got {len(responses)} responses for SetOperatorEndpointSynapse")
+
+    # 4. Save the responses to JSON
+    await save_operator_endpoints_in_json(responses, miner_uids)
+
+
+async def save_operator_endpoints_in_json(
+    responses: list[SetOperatorEndpointSynapse],
+    miner_uids: list[int],
+    filename: str = "operator_endpoints.json",
+):
+    """
+    Map each `miner_uid` -> the endpoint from that miner's response,
+    then store in `operator_endpoints.json`.
+    """
+    lock_file = filename + ".lock"
+
+    # Make sure file is initialized as a JSON dict if it doesn't exist
+    if not os.path.isfile(filename):
+        with open(filename, "w", encoding="utf-8") as f:
+            json.dump({}, f)
+
+    with FileLock(lock_file):
+        # Load existing content
+        with open(filename, "r", encoding="utf-8") as f:
+            try:
+                existing_data = json.load(f)
+                if not isinstance(existing_data, dict):
+                    existing_data = {}
+            except json.JSONDecodeError:
+                existing_data = {}
+
+        # For each response, map the miner UID => the endpoint it returns
+        # or simply store the one we sent, if miners echo it or modify it.
+        for uid, resp in zip(miner_uids, responses):
+            # Some miners might return a different endpoint, or attach data to `resp.endpoint`.
+            returned_endpoint = resp.endpoint if resp else "no_response"
+            existing_data[str(uid)] = returned_endpoint
+
+        # Save
+        with open(filename, "w", encoding="utf-8") as f:
+            json.dump(existing_data, f, indent=4)
+
+    bt.logging.info(f"Saved {len(responses)} endpoints to {filename}")
+
+
+def _interleave(*lists: List[Any]):
+    """
+    Interleaves multiple lists like [a1, a2], [b1, b2] → [a1, b1, a2, b2], skipping None.
+    Accepts any number of lists.
+    """
+    return (
+        item
+        for group in itertools.zip_longest(*lists)
+        for item in group
+        if item is not None
+    )
+
+
+def _split_tasks_evenly(total_tasks: int, num_projects: int) -> list[int]:
+    """
+    Evenly distributes `total_tasks` across `num_projects`,
+    assigning the remainder one-by-one to the first few.
+    """
+    base = total_tasks // num_projects
+    extra = total_tasks % num_projects
+    return [base + 1 if i < extra else base for i in range(num_projects)]
+
+
+async def generate_tasks_limited_use_cases(
+    project: WebProject,
+    total_tasks: int,
+    prompts_per_use_case: int,
+    num_use_cases: int,
+) -> list[Task]:
+    """
+    Generates a limited number of tasks for a given web project, using a specific number of use cases.
+
+    Args:
+        project: The web project to generate tasks for.
+        total_tasks: Max number of tasks to return.
+        prompts_per_use_case: Prompts to generate per use case.
+        num_use_cases: Number of random use cases to sample from the project.
+
+    Returns:
+        A list of Task instances.
+    """
+    config = TaskGenerationConfig(
+        prompts_per_use_case=prompts_per_use_case,
+        generate_local_tasks=False,
+        generate_global_tasks=True,
+        final_task_limit=total_tasks,
+        num_use_cases=num_use_cases,
+    )
+    pipeline = TaskGenerationPipeline(web_project=project, config=config)
+    return await pipeline.generate()
+
+
+async def forward(self) -> None:  # noqa: C901
+    """
+    Validator forward cycle:
+
+    1. Evenly distribute NUMBER_OF_PROMPTS_PER_FORWARD across all demo_web_projects
+    2. For each project, generate that number of tasks using a limited number of use cases
+    3. Interleave tasks from all projects and process up to the defined cap
+    4. Update performance stats and optionally broadcast operator endpoint
+    """
+    try:
+        init_validator_performance_stats(self)
+        self.forward_count += 1
+
+        bt.logging.info(
+            f"[Forward #{self.forward_count}] Starting (version {__version__})"
+        )
+        t_forward_start = time.time()
+
+        num_projects = len(demo_web_projects)
+        if num_projects < 1:
+            raise RuntimeError("At least one demo web project is required.")
+
+        # Total number of prompts and how many use cases to sample per project
+        task_distribution = _split_tasks_evenly(
+            NUMBER_OF_PROMPTS_PER_FORWARD, num_projects
+        )
+        use_cases_per_project = max(1, NUMBER_OF_PROMPTS_PER_FORWARD // num_projects)
+
+        t_gen_start = time.time()
+        all_tasks = []
+
+        for project, num_tasks in zip(demo_web_projects, task_distribution):
+            bt.logging.info(f"Generating {num_tasks} tasks for project {project.name}")
+            project_tasks = await generate_tasks_limited_use_cases(
+                project,
+                total_tasks=num_tasks,
+                prompts_per_use_case=PROMPTS_PER_USECASE,
+                num_use_cases=use_cases_per_project,
+            )
+            random.shuffle(project_tasks)
+            all_tasks.append(project_tasks)
+
+        t_gen = time.time() - t_gen_start
+        total_tasks_generated = sum(len(t) for t in all_tasks)
+
+        self.validator_performance_stats[
+            "total_tasks_generated"
+        ] += total_tasks_generated
+        self.validator_performance_stats["total_generated_tasks_time"] += t_gen
+
+        if total_tasks_generated == 0:
+            bt.logging.warning("No tasks generated – skipping forward step.")
+            return
+
+        # -------------------- Process tasks
+        t_proc_start = time.time()
+        processed = 0
+        for task in _interleave(*all_tasks):
+            if processed >= NUMBER_OF_PROMPTS_PER_FORWARD:
+                break
+
+            for project, project_tasks in zip(demo_web_projects, all_tasks):
+
+                if task in project_tasks:
+                    await process_tasks(self, project, [task])
+                    break
+
+            processed += 1
+
+        t_proc = time.time() - t_proc_start
+        self.validator_performance_stats["total_processing_tasks_time"] += t_proc
+
+        # -------------------- Optional: broadcast operator endpoint
+        if self.forward_count % SET_OPERATOR_ENDPOINT_FORWARDS_INTERVAL == 0:
+            await broadcast_and_save_operator_endpoints(self)
+
+        # -------------------- Final stats
+        forward_time = time.time() - t_forward_start
+        self.validator_performance_stats["total_forwards_time"] += forward_time
+        self.validator_performance_stats["total_forwards_count"] += 1
+
+        print_validator_performance_stats(self)
+        bt.logging.success("Forward cycle completed!")
+        bt.logging.info(f"Sleeping for {FORWARD_SLEEP_SECONDS}s…")
+        await asyncio.sleep(FORWARD_SLEEP_SECONDS)
+
+    except Exception as err:
+        bt.logging.error(f"Error in forward: {err}")
+>>>>>>> upstream/main

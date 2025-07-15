@@ -2,7 +2,11 @@ from autoppia_iwa.src.data_generation.domain.classes import Task
 from autoppia_iwa.src.demo_webs.classes import WebProject
 from autoppia_iwa.src.demo_webs.utils import initialize_demo_webs_projects
 from autoppia_iwa.src.demo_webs.config import demo_web_projects
+<<<<<<< HEAD
 from autoppia_web_agents_subnet.protocol import TaskSynapse
+=======
+from autoppia_web_agents_subnet.protocol import TaskSynapse, SetOperatorEndpointSynapse
+>>>>>>> upstream/main
 from autoppia_web_agents_subnet.utils.logging import ColoredLogger
 import copy
 import random
@@ -223,18 +227,31 @@ async def retrieve_random_demo_web_project() -> WebProject:
 async def dendrite_with_retries(
     dendrite: bt.dendrite,
     axons: list,
+<<<<<<< HEAD
     synapse: TaskSynapse,
     deserialize: bool,
     timeout: float,
     retries=1,
 ) -> List[TaskSynapse]:
     res: List[TaskSynapse | None] = [None] * len(axons)
+=======
+    synapse: TaskSynapse | SetOperatorEndpointSynapse,
+    deserialize: bool,
+    timeout: float,
+    retries=1,
+) -> List[TaskSynapse | SetOperatorEndpointSynapse | None] | None:
+    res: List[TaskSynapse | SetOperatorEndpointSynapse | None] = [None] * len(axons)
+>>>>>>> upstream/main
     idx = list(range(len(axons)))
     axons = axons.copy()
 
     try:
         for attempt in range(retries):
+<<<<<<< HEAD
             responses: List[TaskSynapse] = await dendrite(
+=======
+            responses: List[TaskSynapse | SetOperatorEndpointSynapse] = await dendrite(
+>>>>>>> upstream/main
                 axons=axons, synapse=synapse, deserialize=deserialize, timeout=timeout
             )
 

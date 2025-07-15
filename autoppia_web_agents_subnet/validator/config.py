@@ -1,5 +1,9 @@
 import argparse
 import bittensor as bt
+<<<<<<< HEAD
+=======
+import os
+>>>>>>> upstream/main
 
 TIMEOUT = 60 * 2
 CHECK_VERSION_SYNAPSE = 30
@@ -14,8 +18,17 @@ MIN_RESPONSE_REWARD = 0
 SAMPLE_SIZE = 256
 MAX_ACTIONS_LENGTH = 15
 NUM_URLS = 1
+<<<<<<< HEAD
 PROMPTS_PER_ITERATION = 1
 NUMBER_OF_PROMPTS_PER_FORWARD = 12
+=======
+PROMPTS_PER_USECASE = 1
+NUMBER_OF_PROMPTS_PER_FORWARD = 12
+SET_OPERATOR_ENDPOINT_FORWARDS_INTERVAL = 10
+LEADERBOARD_ENDPOINT = os.getenv(
+    "LEADERBOARD_ENDPOINT", "https://leaderboard-api.autoppia.com"
+)
+>>>>>>> upstream/main
 
 
 def read_config() -> bt.config:
