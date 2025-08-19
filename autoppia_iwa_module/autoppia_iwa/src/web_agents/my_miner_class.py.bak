@@ -1,0 +1,430 @@
+import asyncio
+import json
+import uuid
+
+from autoppia_iwa.src.data_generation.domain.classes import Task
+from autoppia_iwa.src.execution.actions.actions import BaseAction, ClickAction, ScreenshotAction  # Add others as needed
+from autoppia_iwa.src.shared.utils import generate_random_web_agent_id
+from autoppia_iwa.src.web_agents.base import IWebAgent
+from autoppia_iwa.src.web_agents.classes import TaskSolution
+from autoppia_iwa.src.web_analysis.application.web_analysis_pipeline import WebAnalysisPipeline
+from autoppia_iwa.src.execution.actions.actions import ACTION_CLASS_MAP
+from pydantic import BaseModel, TypeAdapter
+from typing import List, Literal, Optional
+from transformers import AutoTokenizer, PreTrainedTokenizer
+from autoppia_iwa.src.shared.log_writer import log_jsonl
+from datetime import datetime, timezone
+
+
+class ActionSchema(BaseModel):
+    type: Literal[
+        "ClickAction", "TypeAction", "HoverAction", "NavigateAction",
+        "DragAndDropAction", "SubmitAction", "DoubleClickAction", "ScrollAction",        
+        "SelectDropDownOptionAction"
+    ]
+    selector: Optional[str] = None
+    url: Optional[str] = None
+    text: Optional[str] = None
+    x: Optional[int] = None
+    y: Optional[int] = None
+    # Add more fields as needed
+
+
+# put these near the top of my_miner_class.py (or a utils module)
+def normalize_selector(sel: object) -> tuple[dict | None, dict]:
+    """
+    Normalize a selector to your internal dict form.
+    Returns (normalized_selector, extra_fields_to_merge)
+
+    Cases handled:
+    - str => {'type': 'attributeValueSelector', 'value': <str>}
+    - dict with 'value' but no 'type' => add 'type': 'attributeValueSelector'
+    - dict with only x,y => coordinate click: remove selector, move x,y top-level
+    - None => keep None
+    """
+    extra: dict = {}
+    if sel is None:
+        return None, extra
+
+    if isinstance(sel, str):
+        return {"type": "attributeValueSelector", "value": sel}, extra
+
+    if isinstance(sel, dict):
+        # coordinate-shaped selector dict
+        if "x" in sel and "y" in sel and all(k in {"x", "y"} for k in sel.keys()):
+            # tell caller to remove selector and move x/y to action
+            extra["x"] = sel["x"]
+            extra["y"] = sel["y"]
+            return None, extra
+
+        # dict with value but missing type => set default
+        if "value" in sel and "type" not in sel:
+            sel["type"] = "attributeValueSelector"
+            return sel, extra
+
+        # already in a proper shape
+        return sel, extra
+
+    # unknown shape: just drop it (safer than crashing)
+    return None, extra
+
+
+def normalize_action(action_data: dict) -> dict:
+    """
+    Apply all normalizations in one place.
+    """
+    data = dict(action_data)  # shallow copy
+
+    t = str(data.get("type", "")).strip()
+
+    # Common field renames
+    if t == "TypeAction" and "value" in data and "text" not in data:
+        data["text"] = data.pop("value")
+
+    if t == "AssertAction":
+        if "text" in data and "text_to_assert" not in data:
+            data["text_to_assert"] = data.pop("text")
+        if "text_to_assert" not in data:
+            data["text_to_assert"] = "EXPECTED_TEXT_MISSING"
+        # tolerate 'assertType'/'expectedText' if your model uses other names
+        if "expectedText" in data and "text_to_assert" not in data:
+            data["text_to_assert"] = data.pop("expectedText")
+
+    if t == "ScreenshotAction":
+        if "filename" in data:
+            data["file_path"] = data.pop("filename")
+        if "file_path" not in data:
+            import uuid
+            data["file_path"] = f"screenshot_{uuid.uuid4().hex[:8]}"
+
+    if t == "SelectAction" and "optionText" in data and "value" not in data:
+        data["value"] = data.pop("optionText")
+
+    if t == "SelectAction" and "value" not in data and "index" in data:
+        data["value"] = str(data["index"])
+
+    if t == "ScrollAction" and "target" in data and "selector" not in data:
+        data["selector"] = data.pop("target")
+
+    if t == "WaitAction" and "selector" not in data:
+        data["selector"] = {"type": "attributeValueSelector", "value": "body"}
+
+    # Normalize selector last (so we can see final shape)
+    sel, extra = normalize_selector(data.get("selector"))
+    if extra:
+        # coordinate click case => move x/y to top-level and remove selector
+        data.pop("selector", None)
+        data.update(extra)
+    else:
+        data["selector"] = sel
+
+    return data
+
+
+
+class MyMinerClass(IWebAgent):
+    def __init__(self, llm_service, id: str | None = None, name: str | None = None):
+        self.llm_service = llm_service
+        self.id = id or generate_random_web_agent_id()
+        self.name = name or f"Agent {self.id}"
+        super().__init__()
+
+    def _get_output_schema(self):
+        return TypeAdapter(List[ActionSchema]).json_schema()
+    
+
+    
+    @staticmethod
+    def sanitize_action_data(action_data: dict) -> dict:
+        action_type = action_data.get("type", "")
+
+        # Rename common LLM-hallucinated fields
+        if action_type == "TypeAction":
+            if "value" in action_data and "text" not in action_data:
+                action_data["text"] = action_data.pop("value")
+
+        if action_type == "AssertAction":
+            if "text" in action_data and "text_to_assert" not in action_data:
+                action_data["text_to_assert"] = action_data.pop("text")
+
+        if action_data["type"] == "ScreenshotAction" and "filename" in action_data:
+            action_data["file_path"] = action_data.pop("filename")
+
+        if action_data["type"] == "ScreenshotAction" and "file_path" not in action_data:
+            action_data["file_path"] = f"screenshot_{uuid.uuid4().hex[:8]}"
+
+
+        if action_data["type"] == "SelectAction" and "optionText" in action_data:
+            action_data["value"] = action_data.pop("optionText")
+
+        if action_data.get("type", "").strip().lower() == "selectaction" and "optionText" in action_data:
+            print(f"[PATCH] Replacing 'optionText' with 'value' in: {action_data}")
+            action_data["value"] = action_data.pop("optionText")
+
+        if action_data["type"] == "SelectAction" and "value" not in action_data:
+            if "index" in action_data:
+                action_data["value"] = str(action_data["index"])
+
+        if action_type == "ScrollAction":
+            if "target" in action_data and "selector" not in action_data:
+                action_data["selector"] = action_data.pop("target")
+
+        if action_data["type"] == "DragAndDropAction" and "sourceSelector" not in action_data:
+            action_data["sourceSelector"] = action_data.get("selector")
+
+        if action_data["type"] == "SendKeysIWAAction" and "keys" not in action_data:
+            action_data["keys"] = action_data.get("text")
+
+        if action_data["type"] == "SelectDropDownOptionAction" and "text" not in action_data:
+            action_data["text"] = f"Option {action_data.get('optionIndex', 0)}"
+
+        if action_data["type"] == "WaitAction" and "selector" not in action_data:
+            action_data["selector"] = {
+                "type": "attributeValueSelector",
+                "value": "body"
+            }
+
+        if action_data["type"] == "AssertAction" and "text_to_assert" not in action_data:
+            if "value" in action_data:
+                action_data["text_to_assert"] = action_data.pop("value")
+            else:
+                action_data["text_to_assert"] = "EXPECTED_TEXT_MISSING"
+
+
+        # Normalize selector format (already handled, but keep as fallback)
+        if "selector" in action_data and isinstance(action_data["selector"], str):
+            action_data["selector"] = {
+                "type": "attributeValueSelector",  # default fallback
+                "value": action_data["selector"]
+            }
+
+
+        # Handle raw coordinate selectors or malformed dicts
+        if "selector" in action_data and isinstance(action_data["selector"], dict):
+            selector_dict = action_data["selector"]
+            if "x" in selector_dict and "y" in selector_dict:
+                # Interpret this as a coordinate selector (if supported)
+                selector_dict["type"] = "coordinateSelector"
+                # Copy x/y to top-level fields if your model expects that
+                action_data["x"] = selector_dict.pop("x")
+                action_data["y"] = selector_dict.pop("y")
+                action_data.pop("selector")  # remove invalid selector
+
+            elif "value" in selector_dict and "type" not in selector_dict:
+                selector_dict["type"] = "attributeValueSelector"
+
+
+        return action_data
+
+    async def generate_actions(self, task: Task) -> TaskSolution:
+        analysis = await WebAnalysisPipeline(task.url, llm_service=self.llm_service).analyze(get_analysis_from_cache=False)
+
+        # page_summary = analysis.page_analyses[0].web_summary.summary
+        page_summary = analysis.page_analyses[0].web_summary
+        summary_text = f"""
+            Summary: {page_summary.summary}
+            Categories: {page_summary.categories}
+            Functionality: {page_summary.functionality}
+            Key Words: {page_summary.key_words}
+            """
+
+        action_gen_prompt = f"""
+            You are a web automation agent. Your task is to generate a list of browser automation actions.
+
+            ### INSTRUCTIONS:
+            - ONLY return a raw JSON array of objects. NO wrapping fields.
+            - DO NOT include summaries, explanations, or extra fields.
+            - Each object must include a `"type"` field and required arguments for that action type.
+
+            ### ALLOWED ACTION TYPES:
+            {list(ACTION_CLASS_MAP.keys())}
+
+            ### EXAMPLE:
+            [
+                {{
+                    "type": "NavigateAction",
+                    "url": "{task.url}"
+                }},
+                {{
+                    "type": "ClickAction",
+                    "selector": "#start-button"
+                }}
+            ]
+
+            ### PAGE SUMMARY:
+            REMEMBER: If this element includes any <form>, <input>, or <button> tags, you MUST return a filled `functionality` object.
+            {summary_text}
+            """
+
+        log_jsonl({
+            "event": "action_gen_prompt",
+            "response": action_gen_prompt,
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        })
+
+        log_jsonl({
+            "event": "page_summary_input",
+            "summary": page_summary.model_dump(),
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        })
+
+
+        llm_output = await self.llm_service.async_predict(
+            messages=[{"role": "user", "content": action_gen_prompt}],
+            json_format=True,
+            schema=self._get_output_schema(),  # define this if needed
+            system_prompt_override=action_gen_prompt
+        )
+
+        log_jsonl({
+            "event": "action_generation_response",
+            "source": "MyMinerClass.generate_actions",
+            "raw_output_type": str(type(llm_output)),
+            "raw_output_preview": str(llm_output)[:300],  # limit size for logs
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        })
+
+        try:
+            # Handle both string and dict responses
+            if isinstance(llm_output, str):
+                parsed_output = json.loads(llm_output)
+            elif isinstance(llm_output, dict):
+                if "web_elements" in llm_output:
+                    parsed_output = llm_output["web_elements"]
+                elif "actions" in llm_output:
+                    parsed_output = llm_output["actions"]
+                else:
+                    print(f"Unexpected dict format: {llm_output}")
+                    return TaskSolution(actions=[])
+            else:
+                print(f"Unexpected LLM output type: {type(llm_output)}")
+                return TaskSolution(actions=[])
+
+            if not isinstance(parsed_output, list):
+                print(f"Expected a list of action objects, got: {type(parsed_output)}")
+                return TaskSolution(actions=[])
+            
+            print("[DEBUG] Raw parsed_output:")
+            for raw in parsed_output:
+                print(json.dumps(raw, indent=2))
+
+
+            actions = []
+            # for action_data in parsed_output:
+            #     action_data = self.sanitize_action_data(action_data)
+
+            for idx, action_data in enumerate(parsed_output):
+                print(f"[DEBUG] Parsed action {idx + 1}: {json.dumps(action_data, indent=2)}")
+                action_data = self.sanitize_action_data(action_data)
+
+                action_type = action_data.get("type")
+                action_class = ACTION_CLASS_MAP.get(action_type)
+
+                if action_class is None:
+                    print(f"Unknown action type: {action_type}")
+                    continue
+
+                try:
+                    # Fix known hallucinations
+                    if action_data["type"] == "TypeAction" and "value" in action_data:
+                        action_data["text"] = action_data.pop("value")
+
+                    if action_data["type"] == "AssertAction" and "text" in action_data:
+                        action_data["text_to_assert"] = action_data.pop("text")
+
+                    if action_data["type"] == "ScreenshotAction" and "fileName" in action_data:
+                        action_data["file_path"] = action_data.pop("fileName")
+
+                    # 🔧 Fix malformed selectors
+                    selector = action_data.get("selector")
+                    if isinstance(selector, dict):
+                        assert "type" in selector, f"[BAD SELECTOR] Missing 'type' in selector: {selector}"
+                        if "x" in selector and "y" in selector and "type" not in selector:
+                            # Add missing selector type for coordinate click
+                            selector["type"] = "coordinateSelector"
+                            action_data["x"] = selector.pop("x")
+                            action_data["y"] = selector.pop("y")
+                            del action_data["selector"]  # Remove invalid selector entirely
+
+                        elif "value" in selector and "type" not in selector:
+                            selector["type"] = "attributeValueSelector"
+
+                    elif isinstance(selector, str):
+                        action_data["selector"] = {
+                            "type": "attributeValueSelector",
+                            "value": selector
+                        }
+
+
+                    if action_data["type"] == "ClickAction":
+                        selector = action_data.get("selector")
+
+                        if isinstance(selector, dict):
+                            if "x" in selector and "y" in selector:
+                                print(f"[SANITIZE] Found malformed selector: {selector}")
+                                action_data["x"] = selector.pop("x")
+                                action_data["y"] = selector.pop("y")
+                                action_data.pop("selector", None)
+                                print(f"[SANITIZE] After patch: {action_data}")
+
+                            elif "value" in selector and "type" not in selector:
+                                print(f"[SANITIZE] Adding missing 'type' to selector: {selector}")
+                                selector["type"] = "attributeValueSelector"
+
+                        elif isinstance(selector, str):
+                            print(f"[SANITIZE] Converting selector string to dict: {selector}")
+                            action_data["selector"] = {
+                                "type": "attributeValueSelector",
+                                "value": selector
+                            }
+
+                        elif selector is None:
+                            print(f"[SANITIZE WARNING] ClickAction with no selector at all: {action_data}")
+
+                    if action_data["type"] == "ClickAction":
+                        assert "selector" not in action_data or isinstance(action_data["selector"], dict) and "type" in action_data["selector"], \
+                            f"[ASSERT FAILED] ClickAction still has invalid selector: {action_data}"
+
+
+                    if action_data["type"] == "ClickAction":
+                        print(f"[DEBUG] ClickAction post-sanitization: {json.dumps(action_data, indent=2)}")
+
+
+                    if action_data["type"] == "ClickAction" and "selector" in action_data:
+                        sel = action_data["selector"]
+                        if isinstance(sel, dict) and "x" in sel and "y" in sel:
+                            print(f"[SANITIZE] Fallback patch for raw x/y selector: {sel}")
+                            action_data["x"] = sel["x"]
+                            action_data["y"] = sel["y"]
+                            action_data.pop("selector")
+
+                    action_class = ACTION_CLASS_MAP.get(action_data["type"])
+                    if not action_class:
+                        print(f"[SKIP] Unknown action type: {action_data['type']}")
+                        continue
+
+                    print(f"[DEBUG] Before action creation: {action_data}")
+                    action_obj = action_class(**action_data)
+                    actions.append(action_obj)
+
+                except Exception as e:
+                    print(f"Failed to create action object for {action_data}: {e}")
+
+
+            print(f"Generated {len(actions)} actions:")
+            for i, a in enumerate(actions, 1):
+                print(f"{i}: type='{a.type}' selector={getattr(a, 'selector', None)}")
+
+            actions.append(ScreenshotAction(file_path="final_dom_check"))
+            return TaskSolution(actions=actions)
+
+        except Exception as e:
+            print(f"Failed to parse LLM response: {e}")
+            return TaskSolution(actions=[])
+
+    async def solve_task_sync(self, task):
+        return await self.generate_actions(task)
+    
+    async def solve_task(self, task: Task) -> TaskSolution:
+        # If generate_actions is sync, you can call it directly
+        return await self.generate_actions(task)

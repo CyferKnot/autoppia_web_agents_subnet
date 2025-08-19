@@ -1,0 +1,174 @@
+import uuid
+from typing import Annotated, Any, Literal
+from pydantic import BaseModel, Field, PrivateAttr
+from autoppia_iwa.src.demo_webs.classes import UseCase
+
+
+# ✅ Define the test classes here
+class CheckUrlTest(BaseModel):
+    type: Literal["CheckUrlTest"] = "CheckUrlTest"
+    url: str
+    description: str
+
+
+class CheckEventTest(BaseModel):
+    type: Literal["CheckEventTest"] = "CheckEventTest"
+    event_type: str
+    selector: str
+    description: str
+
+
+class FindInHtmlTest(BaseModel):
+    type: Literal["FindInHtmlTest"] = "FindInHtmlTest"
+    snippet: str
+    description: str
+
+
+class JudgeBaseOnHTML(BaseModel):
+    type: Literal["JudgeBaseOnHTML"] = "JudgeBaseOnHTML"
+    expected_html_keywords: list[str]
+    description: str
+
+
+class JudgeBaseOnScreenshot(BaseModel):
+    type: Literal["JudgeBaseOnScreenshot"] = "JudgeBaseOnScreenshot"
+    expected_text: str
+    description: str
+
+
+# ✅ Union of all test types
+TestUnion = Annotated[
+    CheckUrlTest | FindInHtmlTest | CheckEventTest | JudgeBaseOnHTML | JudgeBaseOnScreenshot,
+    Field(discriminator="type")
+]
+
+
+class BrowserSpecification(BaseModel):
+    viewport_width: int = 1920
+    viewport_height: int = 1080
+    screen_width: int = 1920
+    screen_height: int = 1080
+    device_pixel_ratio: float = 1.0
+    scroll_x: int = 0
+    scroll_y: int = 0
+    browser_x: int = 0
+    browser_y: int = 0
+
+
+class Task(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()), description="Unique identifier for the task")
+    scope: Literal["global", "local"] = Field(default="local", description="Task scope")
+    is_web_real: bool = Field(default=False, description="True if real web environment")
+    web_project_id: str | None = Field(default=None)
+    url: str = Field(..., description="Target URL")
+    prompt: str = Field(..., description="Task objective")
+    html: str = Field(default_factory=str)
+    clean_html: str = Field(default_factory=str)
+    interactive_elements: str | None = Field(default=None)
+    screenshot: str | None = Field(default=None)
+    screenshot_description: str | None = Field(default=None)
+    specifications: BrowserSpecification = Field(default_factory=BrowserSpecification)
+    tests: list[TestUnion] = Field(default_factory=list)
+    milestones: list["Task"] | None = Field(default=None)
+    relevant_data: dict[str, Any] = Field(default_factory=dict)
+    success_criteria: str | None = Field(default=None)
+    use_case: UseCase | None = None
+    should_record: bool = False
+
+    _original_prompt: str = PrivateAttr()
+
+    class Config:
+        extra = "allow"
+        arbitrary_types_allowed = True
+
+    def __init__(self, **data):
+        original_prompt = data.get("original_prompt", data.get("prompt", ""))
+        super().__init__(**data)
+        object.__setattr__(self, "_original_prompt", original_prompt)
+
+    @property
+    def original_prompt(self) -> str:
+        return self._original_prompt
+
+    @property
+    def prompt_with_relevant_data(self) -> str:
+        if self.relevant_data:
+            return f"{self.prompt}\n Relevant data you may need: {self.relevant_data}"
+        return self.prompt
+
+    def model_dump(self, *args, **kwargs) -> dict:
+        dump = super().model_dump(*args, **kwargs)
+        if "screenshot" in dump:
+            dump["screenshot"] = "None"
+        return dump
+
+    def nested_model_dump(self, *args, **kwargs) -> dict[str, Any]:
+        base_dump = self.model_dump(*args, **kwargs)
+        base_dump["tests"] = [test.model_dump() for test in self.tests]
+        return base_dump
+
+    def serialize(self) -> dict:
+        serialized = self.model_dump()
+        serialized["tests"] = [test.model_dump() for test in self.tests]
+        if self.milestones:
+            serialized["milestones"] = [m.serialize() for m in self.milestones]
+        if self.use_case:
+            serialized["use_case"] = self.use_case.serialize()
+        serialized.pop("html", None)
+        serialized.pop("clean_html", None)
+        return serialized
+
+    @classmethod
+    def deserialize(cls, data: dict) -> "Task":
+        if "use_case" in data:
+            data["use_case"] = UseCase.deserialize(data["use_case"])
+        task = cls(**data)
+        object.__setattr__(task, "_original_prompt", data.get("prompt", ""))
+        return task
+
+    def clean_task(self) -> dict:
+        cleaned = self.model_dump(
+            exclude={
+                "tests",
+                "html",
+                "clean_html",
+                "milestones",
+                "use_case",
+                "interactive_elements",
+            }
+        )
+        cleaned["original_prompt"] = self.original_prompt
+        return {k: v for k, v in cleaned.items() if v is not None}
+
+    def prepare_for_agent(self, web_agent_id: str) -> "Task":
+        import copy
+        task_copy = copy.deepcopy(self)
+
+        for key, value in task_copy.relevant_data.items():
+            if isinstance(value, str):
+                task_copy.relevant_data[key] = value.replace("<web_agent_id>", web_agent_id)
+            elif isinstance(value, dict):
+                for sub_key, sub_value in value.items():
+                    if isinstance(sub_value, str):
+                        value[sub_key] = sub_value.replace("<web_agent_id>", web_agent_id)
+            elif isinstance(value, list):
+                for i, item in enumerate(value):
+                    if isinstance(item, str):
+                        value[i] = item.replace("<web_agent_id>", web_agent_id)
+
+        if isinstance(task_copy.prompt, str):
+            task_copy.prompt = task_copy.prompt.replace("<web_agent_id>", web_agent_id)
+
+        return task_copy
+
+
+class TaskGenerationConfig(BaseModel):
+    save_task_in_db: bool = False
+    num_of_urls: int = 5
+    random_urls: bool = True
+    generate_local_tasks: bool = False
+    generate_global_tasks: bool = True
+    prompts_per_url: int = 20
+    prompts_per_use_case: int = 1
+    num_use_cases: int = 3
+    final_task_limit: int = 50

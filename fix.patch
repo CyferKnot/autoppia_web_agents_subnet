@@ -1,0 +1,42 @@
+--- a/autoppia_iwa_module/autoppia_iwa/src/execution/actions/actions.py
++++ b/autoppia_iwa_module/autoppia_iwa/src/execution/actions/actions.py
+@@
+ class ClickAndWaitAction(ClickAction):
+     type: Literal["ClickAndWaitAction"] = "ClickAndWaitAction"
++    dry_run: bool = False  # when True: verify element & bail (no click/submit)
+
+     async def execute(self, page, backend_service, web_agent_id: str):
+         print("[DEBUG] >>>>>> Running *THIS* ClickAndWaitAction!")
+         before = page.url
+         print(f"[DEBUG] Before click: {before}")
+-        await super().execute(page, backend_service, web_agent_id)
+-        # await page.wait_for_load_state("load")
+-        await asyncio.sleep(0.5)
+-        after = page.url
+-        print(f"[DEBUG] After click: {after}")
++        sel = self.validate_selector()
++        # Probe the element before acting
++        el = await page.query_selector(sel)
++        if not el:
++            print(f"[DEBUG] Selector not found: {sel}")
++            return
++        info = await el.evaluate("""
++            (n) => ({
++                tag: n.tagName.toLowerCase(),
++                type: n.getAttribute('type'),
++                disabled: !!n.disabled,
++                name: n.getAttribute('name'),
++                id: n.id || null,
++                hasForm: !!(n.form || n.closest('form'))
++            })
++        """)
++        box = await el.bounding_box()
++        print(f"[DEBUG] Found element: {info}, bbox={box}")
++        if self.dry_run:
++            print("[DEBUG] dry_run=True; not clicking/submitting.")
++            return
++
++        # Click explicitly
++        await page.locator(sel).click()
++        await page.wait_for_load_state("networkidle")
++        print(f"[DEBUG] After click: {page.url}")
