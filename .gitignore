@@ -180,3 +180,9 @@ cython_debug/
 
 testing/
 data/mongodb_data/
+
+# Ignore logs
+autoppia_iwa_module/autoppia_iwa/src/logs/log_stream.jsonl
+
+# Ignore giant log files
+autoppia_iwa_module/autoppia_iwa/src/logs/log_stream.jsonl
